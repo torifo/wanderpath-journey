@@ -2,9 +2,11 @@ class TripsController < ApplicationController
   before_action :set_trip, only: [:show, :edit, :update, :destroy, :map_data]
 
   def index
-    @available_years = Trip.pluck(:start_date).compact.map(&:year).uniq.sort.reverse
-    @available_trip_types = Trip.pluck(:trip_type).uniq.sort
-    @trips = Trip.all
+    # 現在のユーザーの旅行データのみを取得
+    user_trips = current_user.trips
+    @available_years = user_trips.pluck(:start_date).compact.map(&:year).uniq.sort.reverse
+    @available_trip_types = user_trips.pluck(:trip_type).uniq.sort
+    @trips = user_trips
     if params[:trip_type].present?
       @trips = @trips.where(trip_type: params[:trip_type])
     end
@@ -34,11 +36,11 @@ class TripsController < ApplicationController
   end
 
   def new
-    @trip = Trip.new
+    @trip = current_user.trips.build
   end
 
   def create
-    @trip = Trip.new(trip_params)
+    @trip = current_user.trips.build(trip_params)
     if @trip.save
       redirect_to trips_path, notice: "新しい旅行を登録しました。"
     else
@@ -102,7 +104,7 @@ class TripsController < ApplicationController
   private
 
   def set_trip
-    @trip = Trip.find(params[:id])
+    @trip = current_user.trips.find(params[:id])
   end
 
   def trip_params
